@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import CookieMonster from "./experiments/cookie-monster/CookieMonster";
 import ConfusingUX from "./experiments/confusing-ux/ConfusingUX";
 import CantStop from "./experiments/cant-stop/CantStop";
+
+const LocalChat = lazy(() => import("./experiments/local-chat/LocalChat"));
 
 const experiments = [
   {
@@ -29,6 +31,15 @@ const experiments = [
     description:
       "Four dice. Three runners. One more roll is always a tempting idea.",
     color: "dice",
+  },
+  {
+    slug: "local-chat",
+    number: "04",
+    name: "Local Chat",
+    tag: "LOCAL AI / CONVERSATION",
+    description:
+      "A little room to talk. Choose a model and chat right in your browser.",
+    color: "chat",
   },
 ] as const;
 
@@ -112,6 +123,10 @@ export default function App() {
           <ConfusingUX />
         ) : route === "cant-stop" ? (
           <CantStop />
+        ) : route === "local-chat" ? (
+          <Suspense fallback={<p className="wrap notice" role="status">Opening Local Chat…</p>}>
+            <LocalChat />
+          </Suspense>
         ) : (
           <section className="wrap page-intro">
             <h1>Experiment not found.</h1>
@@ -152,7 +167,7 @@ function Home() {
           Each experiment is its own little world. Pick a door.
         </p>
         <span className="home-index">
-          THE EXPERIMENTS <span>↓</span> 001 — 003
+          THE EXPERIMENTS <span>↓</span> 001 — 004
         </span>
       </section>
       <section className="experiment-grid" aria-label="Choose an experiment">
@@ -176,10 +191,15 @@ function Home() {
                   <span>← right</span>
                   <span>do nothing ↗</span>
                 </div>
-              ) : (
+              ) : item.color === "dice" ? (
                 <div className="mini-dice">
                   <span>⚄</span>
                   <span>⚂</span>
+                </div>
+              ) : (
+                <div className="mini-chat">
+                  <span><i /><i /><i /></span>
+                  <span>hello, locally.</span>
                 </div>
               )}
               <span className="card-arrow">↗</span>

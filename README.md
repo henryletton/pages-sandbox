@@ -7,6 +7,7 @@ A collection of independent browser experiments built with **React, TypeScript, 
 | Cookie Monster | `#/cookie-monster` | Ask for one browser detail per cookie, animate eating, inspect saved crumbs, or forget them all                    |
 | Confusing UX   | `#/confusing-ux`   | Scroll-driven colour, random-position typing, squashing/stretching, rotation, and deliberately misleading controls |
 | Can’t Stop     | `#/cant-stop`      | Standard shared-screen 2–4 player dice game, with bank/bust decisions, column claims, victory, and local autosave  |
+| Local Chat     | `#/local-chat`     | WebGPU chat with explicit model downloads, local conversations, model switching, and streamed replies             |
 
 Hash URLs support bookmarks, refresh, and browser back/forward on GitHub Pages without server routing. Each experiment has its own component, styles, and supporting logic under `src/experiments/`.
 
@@ -23,7 +24,7 @@ Open the local URL printed by Vite (usually `http://127.0.0.1:5173`). Changes up
 
 ```powershell
 npm.cmd run check    # TypeScript checks
-npm.cmd test         # Game-rule tests, including all 1,296 dice combinations
+npm.cmd test         # Game-rule and local-chat storage, cache, and context tests
 npm.cmd run build    # TypeScript checks + production files in dist/
 npm.cmd run preview  # Serve the production build locally
 ```
@@ -61,6 +62,7 @@ Reference: [Vite's GitHub Pages guide](https://vite.dev/guide/static-deploy#gith
 | `src/styles.css`                      | Shared typography, navigation, home page, and reusable styles   |
 | `src/experiments/`                    | One folder per experiment, with its component and CSS           |
 | `src/experiments/cant-stop/engine.ts` | Pure game rules, state transitions, and save validation         |
+| `src/experiments/local-chat/`        | Chat UI, model catalogue, download cache, worker, and persistence |
 | `tests/cant-stop.test.mjs`            | Game-rule tests using Node’s built-in test runner               |
 | `src/main.tsx`                        | React entry point                                               |
 | `index.html`                          | Browser title, description, document shell                      |
@@ -80,3 +82,17 @@ Cookie Monster reads a detail only when its popup is accepted. Its localStorage 
 Can’t Stop uses standard rules, with no jumping or forced-move variants. Game design: Sid Sackson; [rules reference](https://www.yucata.de/en/Rules/CantStop). This is an independent implementation with original interface artwork.
 
 Shared data, secret API calls, online multiplayer, logins, and server tasks require an external service; do not put secrets in frontend code.
+
+## Local Chat
+
+Local Chat uses pinned **WebLLM 0.2.89** in a dedicated worker. The page and its styles are lazy-loaded; the inference worker starts only when a user loads a model. It requires WebGPU on HTTPS or localhost. Llama 3.2 1B uses a float32 runtime for broader GPU support; the Qwen 3.5 2B and 4B options also require `shader-f16`. GPU memory figures are estimates, not a guarantee that a device can load a model.
+
+The model manager shows approximate download sizes (720 MB, 1.10 GB, and 2.41 GB). **Download** is the only action that fetches model artifacts from Hugging Face and GitHub. Downloads are cancellable; completed files remain available for an explicit resume or deletion. The cache status checks every required shard, tokenizer, configuration, and runtime library. Loading uses a read-only cache in the worker, so missing files produce an error rather than an automatic download. Unloading releases the worker/model while retaining downloaded files. Delete removes only the selected model's files, including partial downloads.
+
+Messages and preferences use the versioned localStorage key `pages-lab:local-chat:v1`, independently of Cookie Monster and Can’t Stop. Up to 30 conversations can be created, renamed, and deleted. Changes save at one-second intervals and on leaving the page. Storage failures leave the current session usable; an unreadable save is preserved until the user explicitly replaces it. Replies interrupted by navigation or refresh restore as stopped. Browser site-data clearing or cache eviction can remove locally saved data; there is no cloud backup.
+
+Model artifacts use WebLLM's Cache API namespaces `webllm/model`, `webllm/config`, and `webllm/wasm`. Deletion enumerates only the selected model's URLs. Model operations coordinate across tabs using Web Locks where available. Never clear all origin storage to delete a model.
+
+Users may switch models in the same conversation; every assistant message retains its original model label. Each request includes only the fixed internal system prompt and recent conversation turns. The loaded model's tokenizer budgets a 4,096-token context with a 512-token reply allowance and template headroom. Older complete turns are omitted as needed and remain in the saved transcript, with a visible notice. Oversized individual messages produce a recoverable error. Retry replaces the latest assistant reply; Stop retains the partial text. Responses are rendered as plain text, so generated HTML cannot execute. There are no tools, attachments, retrieval, dynamic prompt context, or remote inference calls.
+
+The page itself still needs to load from the site on a new visit; caching model files does not make the entire website an offline app. To change the model catalogue, verify its URLs, file manifest, chat-template overrides, licences, and compiled runtime compatibility against the pinned WebLLM package, then update the size estimates and tests as needed.
