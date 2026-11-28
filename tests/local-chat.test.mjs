@@ -4,6 +4,42 @@ import { MODELS, DEFAULT_MODEL_ID } from "../src/experiments/local-chat/models.t
 import { initialState, restoreState, retryHistory, STORAGE_KEY, readSavedState } from "../src/experiments/local-chat/state.ts";
 import { selectContext, stripEmptyThinkingPrefix, SYSTEM_PROMPT } from "../src/experiments/local-chat/context.ts";
 import { CACHE_NAMES, getCacheStatus, downloadModel, deleteModelDownload, readOnlyCache } from "../src/experiments/local-chat/model-cache.ts";
+import { warmUpModel } from "../src/experiments/local-chat/warmup.ts";
+
+test("warm-up waits for generation and resets its throwaway conversation for both model types", async () => {
+  for (const thinking of [false, true]) {
+    const calls = [];
+    let finish;
+    const generated = new Promise((resolve) => { finish = resolve; });
+    const engine = {
+      chat: { completions: { create: async (request) => { calls.push(request); await generated; } } },
+      resetChat: async () => { calls.push("reset"); },
+    };
+    let ready = false;
+    const warming = warmUpModel(engine, thinking).then(() => { ready = true; });
+    await Promise.resolve();
+    assert.equal(ready, false);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].max_tokens, 2);
+    assert.equal(calls[0].temperature, 0.7);
+    assert.equal(calls[0].messages[0].content, SYSTEM_PROMPT);
+    assert.deepEqual(calls[0].extra_body, thinking ? { enable_thinking: false } : undefined);
+    finish();
+    await warming;
+    assert.equal(ready, true);
+    assert.equal(calls.at(-1), "reset");
+  }
+});
+
+test("failed warm-up resets the conversation and propagates the error instead of reporting ready", async () => {
+  const failure = new Error("GPU unavailable");
+  let reset = false;
+  await assert.rejects(warmUpModel({
+    chat: { completions: { create: async () => { throw failure; } } },
+    resetChat: async () => { reset = true; },
+  }, false), (error) => error === failure);
+  assert.equal(reset, true);
+});
 
 function mockGlobal(t, name, value) {
   const original = Object.getOwnPropertyDescriptor(globalThis, name);

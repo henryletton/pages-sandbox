@@ -4,6 +4,7 @@ import { ContextError, selectContext, stripEmptyThinkingPrefix } from "./context
 import { getCacheStatus, readOnlyCache } from "./model-cache.ts";
 import { CONTEXT_TOKENS, REPLY_TOKENS, findModel } from "./models.ts";
 import type { WorkerCommand, WorkerEvent } from "./protocol.ts";
+import { warmUpModel } from "./warmup.ts";
 
 const host = self as unknown as DedicatedWorkerGlobalScope;
 const openCache = host.caches.open.bind(host.caches);
@@ -54,6 +55,10 @@ host.onmessage = async ({ data }: MessageEvent<WorkerCommand>) => {
       });
       await engine.reload(model.id);
       thinkingModel = !!model.recurrent;
+      post({ id: data.id, type: "warming" });
+      // Let the page display the warm-up stage before submitting GPU work.
+      await new Promise<void>((resolve) => setTimeout(resolve, 50));
+      await warmUpModel(engine, thinkingModel);
     } else if (data.type === "unload") {
       await engine?.unload();
       engine = null;

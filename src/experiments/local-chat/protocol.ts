@@ -6,6 +6,7 @@ export type WorkerCommand =
   | { id: number; type: "unload" }
   | { id: number; type: "stop" };
 export type WorkerEvent =
+  | { id: number; type: "warming" }
   | { id: number; type: "progress"; progress: number; text: string }
   | { id: number; type: "chunk"; content: string }
   | { id: number; type: "context"; omitted: number }

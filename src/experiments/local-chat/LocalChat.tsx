@@ -44,6 +44,7 @@ export default function LocalChat() {
   const [loadedId, setLoadedId] = useState<string | null>(null);
   const [progress, setProgress] = useState<DownloadProgress | null>(null);
   const [loadProgress, setLoadProgress] = useState(0);
+  const [warmingUp, setWarmingUp] = useState(false);
   const [error, setError] = useState("");
   const [announcement, setAnnouncement] = useState("");
   const [draft, setDraft] = useState("");
@@ -156,6 +157,7 @@ export default function LocalChat() {
     setAnnouncement(`${kind === "download" ? "Downloading" : kind === "load" ? "Loading" : kind === "delete" ? "Deleting" : "Unloading"} ${model.name}…`);
     setProgress(null);
     setLoadProgress(0);
+    setWarmingUp(false);
     setDeleteModelId(null);
     try {
       await withModelCacheLock(async () => {
@@ -183,6 +185,10 @@ export default function LocalChat() {
           runtime.current = nextRuntime;
           await nextRuntime.load(model.id, (event) => {
             if (event.type === "progress") setLoadProgress(event.progress);
+            if (event.type === "warming") {
+              setWarmingUp(true);
+              setAnnouncement(`Warming up ${model.name}. The first run may briefly pause the page.`);
+            }
           });
           setLoadedId(model.id);
           chooseModel(model.id);
@@ -318,13 +324,13 @@ export default function LocalChat() {
             const isWorking = operation?.modelId === model.id;
             const compatible = capability.supported && (!model.needsF16 || capability.f16);
             return <article className={`lc-model-card${isLoaded ? " lc-model-loaded" : ""}`} key={model.id}>
-              <div className="lc-card-top"><span className="lc-eyebrow">{model.label}</span><span className="lc-model-status">{isWorking && operation.kind === "download" ? "Downloading" : isWorking && operation.kind === "load" ? "Loading" : isLoaded ? "Loaded" : status === "downloaded" ? "Downloaded" : status === "partial" ? "Partial download" : status === "missing" ? "Not downloaded" : "Checking…"}</span></div>
+              <div className="lc-card-top"><span className="lc-eyebrow">{model.label}</span><span className="lc-model-status">{isWorking && operation.kind === "download" ? "Downloading" : isWorking && operation.kind === "load" ? (warmingUp ? "Warming up" : "Loading") : isLoaded ? "Loaded" : status === "downloaded" ? "Downloaded" : status === "partial" ? "Partial download" : status === "missing" ? "Not downloaded" : "Checking…"}</span></div>
               <h3>{model.name}</h3><p>{model.description}</p>
               <dl><div><dt>Download</dt><dd>≈ {formatBytes(model.approximateBytes)}</dd></div><div><dt>GPU memory</dt><dd>≈ {(model.memoryMB / 1000).toFixed(1)} GB</dd></div></dl>
               <a className="lc-model-source" href={model.baseUrl.replace("/resolve/main/", "")} target="_blank" rel="noreferrer">Model details &amp; licence</a>
               {model.needsF16 && capability.supported && !capability.f16 && <p className="lc-card-note">This GPU lacks float16 support. Try Llama instead.</p>}
               {isWorking && operation.kind === "download" && <div className="lc-progress" role="status"><progress aria-label={`Downloading ${model.name}`} value={progress?.completed || 0} max={progress?.total || model.approximateBytes} /><span>{progress ? `${formatBytes(progress.completed)} / ≈ ${formatBytes(progress.total)}` : "Preparing download…"}</span><small>{progress?.file}</small></div>}
-              {isWorking && operation.kind === "load" && <div className="lc-progress" role="status"><progress aria-label={`Loading ${model.name}`} value={loadProgress} max={1} /><span>Loading into GPU memory…</span></div>}
+              {isWorking && operation.kind === "load" && <div className="lc-progress" role="status"><progress aria-label={`Loading ${model.name}`} value={warmingUp ? undefined : loadProgress} max={1} /><span>{warmingUp ? "Warming up… The first run may briefly pause the page." : "Loading into GPU memory…"}</span></div>}
               {deleteModelId === model.id ? <div className="lc-delete-confirm"><p>Delete these model files? Saved chats will stay.</p><button className="lc-button lc-danger" disabled={busy} onClick={() => void manageModel(model, "delete")}>Delete files</button><button className="lc-button lc-secondary" onClick={() => setDeleteModelId(null)}>Cancel</button></div> : <div className="lc-card-actions">
                 {status === "downloaded" ? <button className="lc-button" disabled={busy || (!compatible && !isLoaded)} onClick={() => void manageModel(model, isLoaded ? "unload" : "load")}>{isLoaded ? "Unload model" : "Load model"}</button> : <button className="lc-button" disabled={busy || !compatible || !status || !!cacheError} onClick={() => void manageModel(model, "download")}>{status === "partial" ? "Resume download" : "Download"}</button>}
                 {status && status !== "missing" && <button className="lc-link-button" disabled={busy} onClick={() => setDeleteModelId(model.id)}>Delete download</button>}
@@ -353,7 +359,7 @@ export default function LocalChat() {
 
         <div className="lc-chat-pane">
           <div className="lc-chat-toolbar"><div className="lc-model-picker"><label htmlFor="lc-model-choice">Chat with</label><select id="lc-model-choice" value={selectedModel.id} disabled={busy} onChange={(event) => chooseModel(event.target.value)}>{MODELS.map((model) => <option value={model.id} key={model.id}>{model.name}</option>)}</select></div>
-            {operation?.kind === "load" ? <button className="lc-button lc-secondary" onClick={() => runtime.current?.dispose("Loading cancelled. The download is still saved.", true)}>Cancel loading</button> : ready ? <span className="lc-ready">Ready on your device</span> : <button className="lc-button lc-secondary" disabled={busy || !capability.supported || (selectedModel.needsF16 && !capability.f16)} onClick={() => { if (modelStatus[selectedModel.id] === "downloaded") void manageModel(selectedModel, "load"); else setModelsOpen(true); }}>{modelStatus[selectedModel.id] === "downloaded" ? "Load selected model" : "Choose a download"}</button>}
+            {operation?.kind === "load" ? <><span role="status">{warmingUp ? "Warming up…" : "Loading model…"}</span><button className="lc-button lc-secondary" onClick={() => runtime.current?.dispose("Loading cancelled. The download is still saved.", true)}>Cancel loading</button></> : ready ? <span className="lc-ready">Ready on your device</span> : <button className="lc-button lc-secondary" disabled={busy || !capability.supported || (selectedModel.needsF16 && !capability.f16)} onClick={() => { if (modelStatus[selectedModel.id] === "downloaded") void manageModel(selectedModel, "load"); else setModelsOpen(true); }}>{modelStatus[selectedModel.id] === "downloaded" ? "Load selected model" : "Choose a download"}</button>}
           </div>
           <div className="lc-transcript" ref={transcript} role="region" aria-label="Conversation messages" tabIndex={0} onScroll={() => { const node = transcript.current; if (node) followMessages.current = node.scrollHeight - node.scrollTop - node.clientHeight < 100; }}>
             {!conversation.messages.length ? <div className="lc-empty"><div className="lc-chat-mark" aria-hidden="true"><span /><span /><span /></div><p className="lc-eyebrow">A CONVERSATION, CLOSE TO HOME</p><h2>What's on your mind?</h2><p>{ready ? "You're ready. Say hello, follow a thought, or ask something you've been wondering." : "Download a model and load it to get started. Everything you say stays here."}</p>
