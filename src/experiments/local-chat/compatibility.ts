@@ -17,6 +17,20 @@ export function isMobileDevice(userAgent: string, maxTouchPoints: number) {
     || (/Macintosh/i.test(userAgent) && maxTouchPoints > 1);
 }
 
+export async function inspectDevice(): Promise<DeviceCapability> {
+  if (!window.isSecureContext || !navigator.gpu || !window.caches) {
+    throw new Error("Local models need WebGPU and site storage on HTTPS or localhost. Check your browser and graphics acceleration.");
+  }
+  const adapter = await navigator.gpu.requestAdapter();
+  if (!adapter) throw new Error("This browser could not access a WebGPU adapter. Update your browser or check graphics acceleration.");
+  return {
+    checking: false, supported: true, f16: adapter.features.has("shader-f16"),
+    mobile: isMobileDevice(navigator.userAgent, navigator.maxTouchPoints),
+    memoryGB: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
+    message: "WebGPU available",
+  };
+}
+
 export function modelBlockReason(model: LocalModel, device: DeviceCapability) {
   if (device.checking) return "Checking this browser…";
   if (!device.supported) return device.message;

@@ -4,6 +4,7 @@ import ConfusingUX from "./experiments/confusing-ux/ConfusingUX";
 import CantStop from "./experiments/cant-stop/CantStop";
 
 const LocalChat = lazy(() => import("./experiments/local-chat/LocalChat"));
+const SoClover = lazy(() => import("./experiments/so-clover/SoClover"));
 
 const experiments = [
   {
@@ -40,6 +41,14 @@ const experiments = [
     description:
       "A little room to talk. Choose a model and chat right in your browser.",
     color: "chat",
+  },
+  {
+    slug: "so-clover",
+    number: "05",
+    name: "So Clover!",
+    tag: "WORD GAME / LOCAL AI",
+    description: "Trade four word clues with a local model and piece each other’s clover back together.",
+    color: "clover",
   },
 ] as const;
 
@@ -127,6 +136,10 @@ export default function App() {
           <Suspense fallback={<p className="wrap notice" role="status">Opening Local Chat…</p>}>
             <LocalChat />
           </Suspense>
+        ) : route === "so-clover" ? (
+          <Suspense fallback={<p className="wrap notice" role="status">Opening So Clover!…</p>}>
+            <SoClover />
+          </Suspense>
         ) : (
           <section className="wrap page-intro">
             <h1>Experiment not found.</h1>
@@ -167,7 +180,7 @@ function Home() {
           Each experiment is its own little world. Pick a door.
         </p>
         <span className="home-index">
-          THE EXPERIMENTS <span>↓</span> 001 — 004
+          THE EXPERIMENTS <span>↓</span> 001 — {String(experiments.length).padStart(3, "0")}
         </span>
       </section>
       <section className="experiment-grid" aria-label="Choose an experiment">
@@ -196,6 +209,8 @@ function Home() {
                   <span>⚄</span>
                   <span>⚂</span>
                 </div>
+              ) : item.color === "clover" ? (
+                <div className="mini-clover"><span>pine</span><b>✤</b><span>violin</span></div>
               ) : (
                 <div className="mini-chat">
                   <span><i /><i /><i /></span>

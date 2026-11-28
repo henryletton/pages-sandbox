@@ -8,6 +8,7 @@ A collection of independent browser experiments built with **React, TypeScript, 
 | Confusing UX   | `#/confusing-ux`   | Scroll-driven colour, random-position typing, squashing/stretching, rotation, and deliberately misleading controls |
 | Can’t Stop     | `#/cant-stop`      | Standard shared-screen 2–4 player dice game, with bank/bust decisions, column claims, victory, and local autosave  |
 | Local Chat     | `#/local-chat`     | WebGPU chat with explicit model downloads, local conversations, model switching, and streamed replies             |
+| So Clover!     | `#/so-clover`      | Exchange word-association puzzles with 1–3 downloaded models and score each partnership out of 12                 |
 
 Hash URLs support bookmarks, refresh, and browser back/forward on GitHub Pages without server routing. Each experiment has its own component, styles, and supporting logic under `src/experiments/`.
 
@@ -82,6 +83,12 @@ Cookie Monster reads a detail only when its popup is accepted. Its localStorage 
 Can’t Stop uses standard rules, with no jumping or forced-move variants. Game design: Sid Sackson; [rules reference](https://www.yucata.de/en/Rules/CantStop). This is an independent implementation with original interface artwork.
 
 Shared data, secret API calls, online multiplayer, logins, and server tasks require an external service; do not put secrets in frontend code.
+
+## So Clover!
+
+Open `#/so-clover` and choose 1–3 compatible models downloaded through Local Chat. The default deal includes one extra card. Set it to zero for a four-card puzzle, or add up to three for a harder game. Every board and extra card draws from the same shuffled pile of 3,312 words. Playing again continues the pile while the experiment is open.
+
+Each partner solves your four clues independently and gives you a fresh board to solve. **Suggest a clue** asks the first selected partner for help with one pair. Click the returned word to use it. Each guess receives a fresh model context containing the published clue and shuffled words. The game uses the model’s word rankings to choose legal card placements and rotations. After scoring, open the clue comparison to see each partner’s final pairs and request an explanation.
 
 ## Local Chat
 

@@ -1,5 +1,5 @@
 import type { ContextMessage } from "./context.ts";
-import type { WorkerCommand, WorkerEvent } from "./protocol.ts";
+import type { GenerationOptions, WorkerCommand, WorkerEvent } from "./protocol.ts";
 
 type DoneEvent = Extract<WorkerEvent, { type: "done" }>;
 type Pending = {
@@ -50,8 +50,8 @@ export class ChatRuntime {
   load(modelId: string, onEvent: Pending["onEvent"]) {
     return this.request({ id: ++this.nextId, type: "load", modelId }, onEvent);
   }
-  generate(history: ContextMessage[], onEvent: Pending["onEvent"]) {
-    return this.request({ id: ++this.nextId, type: "generate", history }, onEvent);
+  generate(history: ContextMessage[], onEvent: Pending["onEvent"], options?: GenerationOptions) {
+    return this.request({ id: ++this.nextId, type: "generate", history, options }, onEvent);
   }
   stop() { this.worker.postMessage({ id: 0, type: "stop" } satisfies WorkerCommand); }
   unload() { return this.request({ id: ++this.nextId, type: "unload" }); }

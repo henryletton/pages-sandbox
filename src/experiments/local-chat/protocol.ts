@@ -1,8 +1,10 @@
 import type { ContextMessage } from "./context.ts";
 
+export interface GenerationOptions { grammar?: string; maxTokens?: number }
+
 export type WorkerCommand =
   | { id: number; type: "load"; modelId: string }
-  | { id: number; type: "generate"; history: ContextMessage[] }
+  | { id: number; type: "generate"; history: ContextMessage[]; options?: GenerationOptions }
   | { id: number; type: "unload" }
   | { id: number; type: "stop" };
 export type WorkerEvent =

@@ -418,6 +418,10 @@ p {
 .chat .card-art {
   background: #dce9e3;
 }
+.clover .card-art { background: #cce7b8; }
+.mini-clover { display: grid; place-items: center; width: 120px; height: 120px; transform: rotate(-12deg); border: 2px solid #39634b; border-radius: 14px; background: #fffbed; color: #24533e; box-shadow: 5px 7px #65946b; }
+.mini-clover b { font: 56px/1 Georgia, serif; }
+.mini-clover span { font-size: 13px; font-weight: 700; }
 .mini-chat { display: grid; gap: 12px; transform: rotate(-7deg); }
 .mini-chat > span { display: flex; justify-content: center; align-items: center; gap: 9px; width: 160px; height: 58px; border: 1px solid #749683; background: #f6faf1; border-radius: 20px 20px 20px 3px; color: #3c6454; }
 .mini-chat > span:last-child { margin-left: 44px; border-radius: 20px 20px 3px 20px; background: #c0d8c6; font-size: 15px; }

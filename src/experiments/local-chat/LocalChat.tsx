@@ -12,7 +12,7 @@ import {
 } from "./state.ts";
 import type { ChatMessage, ChatState, Conversation } from "./state.ts";
 import { ChatRuntime, ChatRuntimeError } from "./runtime.ts";
-import { availableModels, isMobileDevice, modelBlockReason, preferredModel } from "./compatibility.ts";
+import { availableModels, inspectDevice, modelBlockReason, preferredModel } from "./compatibility.ts";
 import type { DeviceCapability } from "./compatibility.ts";
 import "./local-chat.css";
 
@@ -118,17 +118,8 @@ export default function LocalChat() {
     mounted.current = true;
     void (async () => {
       try {
-        if (!window.isSecureContext || !navigator.gpu || !window.caches) {
-          throw new Error("Local chat needs WebGPU and site storage, on HTTPS or localhost. Update your browser and operating system; on desktop, check graphics acceleration.");
-        }
-        const adapter = await navigator.gpu.requestAdapter();
-        if (!adapter) throw new Error("This browser could not access a WebGPU adapter. Update your browser or check graphics acceleration.");
-        const reportedMemory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
-        if (mounted.current) setCapability({
-          checking: false, supported: true, f16: adapter.features.has("shader-f16"),
-          mobile: isMobileDevice(navigator.userAgent, navigator.maxTouchPoints),
-          memoryGB: reportedMemory, message: "WebGPU available",
-        });
+        const device = await inspectDevice();
+        if (mounted.current) setCapability(device);
       } catch (cause) {
         if (mounted.current) setCapability({ checking: false, supported: false, f16: false, mobile: false, message: friendlyError(cause) });
       }

@@ -67,7 +67,8 @@ host.onmessage = async ({ data }: MessageEvent<WorkerCommand>) => {
     } else {
       const activeEngine = engine;
       if (!activeEngine) throw new Error("Load a model before sending a message.");
-      const context = await selectContext(data.history, async (text) => (await activeEngine.tokenize(text)).length, limits.contextTokens, limits.replyTokens);
+      const maxTokens = Math.min(data.options?.maxTokens ?? limits.replyTokens, limits.replyTokens);
+      const context = await selectContext(data.history, async (text) => (await activeEngine.tokenize(text)).length, limits.contextTokens, maxTokens);
       post({ id: data.id, type: "context", omitted: context.omitted });
       let content = "";
       let finishReason: string | null = null;
@@ -76,7 +77,8 @@ host.onmessage = async ({ data }: MessageEvent<WorkerCommand>) => {
         const chunks = await activeEngine.chat.completions.create({
           messages: context.messages,
           stream: true,
-          max_tokens: limits.replyTokens,
+          max_tokens: maxTokens,
+          ...(data.options?.grammar ? { response_format: { type: "grammar" as const, grammar: data.options.grammar } } : {}),
           temperature: 0.7,
           ...(thinkingModel ? { extra_body: { enable_thinking: false } } : {}),
         });
