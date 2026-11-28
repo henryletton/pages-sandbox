@@ -1,10 +1,54 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { MODELS, DEFAULT_MODEL_ID } from "../src/experiments/local-chat/models.ts";
+import { MODELS, DEFAULT_MODEL_ID, modelLimits } from "../src/experiments/local-chat/models.ts";
+import { availableModels, isMobileDevice, modelBlockReason, preferredModel } from "../src/experiments/local-chat/compatibility.ts";
 import { initialState, restoreState, retryHistory, STORAGE_KEY, readSavedState } from "../src/experiments/local-chat/state.ts";
 import { selectContext, stripEmptyThinkingPrefix, SYSTEM_PROMPT } from "../src/experiments/local-chat/context.ts";
 import { CACHE_NAMES, getCacheStatus, downloadModel, deleteModelDownload, readOnlyCache } from "../src/experiments/local-chat/model-cache.ts";
 import { warmUpModel } from "../src/experiments/local-chat/warmup.ts";
+
+const desktop = { checking: false, supported: true, f16: true, mobile: false, message: "WebGPU available" };
+
+test("phones and desktop-UA iPads receive only small models; saved large choices fall back", () => {
+  assert.equal(isMobileDevice("Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)", 5), true);
+  assert.equal(isMobileDevice("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)", 5), true);
+  assert.equal(isMobileDevice("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)", 0), false);
+  assert.equal(isMobileDevice("Mozilla/5.0 (Linux; Android 16)", 5), true);
+  const phone = { ...desktop, mobile: true };
+  assert.deepEqual(availableModels(phone).map((model) => model.id), MODELS.slice(0, 2).map((model) => model.id));
+  const llama = MODELS.find((model) => model.id.startsWith("Llama"));
+  assert.match(modelBlockReason(llama, phone), /phone\/tablet/);
+  assert.equal(preferredModel(llama.id, phone).id, DEFAULT_MODEL_ID);
+  assert.equal(preferredModel(llama.id, desktop).id, llama.id);
+});
+
+test("missing float16 falls back to small float32; unsupported browsers offer nothing", () => {
+  const device = { ...desktop, mobile: true, f16: false };
+  assert.deepEqual(availableModels(device).map((model) => model.id), [MODELS[1].id]);
+  assert.equal(preferredModel(DEFAULT_MODEL_ID, device).id, MODELS[1].id);
+  assert.deepEqual(availableModels({ ...desktop, checking: true }), []);
+  assert.deepEqual(availableModels({ ...desktop, supported: false, message: "No WebGPU" }), []);
+});
+
+test("reported RAM conservatively filters models without treating missing RAM as zero", () => {
+  assert.equal(availableModels(desktop).length, MODELS.length);
+  assert.deepEqual(availableModels({ ...desktop, memoryGB: 2 }).map((model) => model.id), [MODELS[0].id]);
+  assert.deepEqual(availableModels({ ...desktop, memoryGB: 0.25 }), []);
+  assert.equal(preferredModel(DEFAULT_MODEL_ID, { ...desktop, memoryGB: 0.25 }), undefined);
+  assert.equal(availableModels({ ...desktop, memoryGB: NaN }).length, MODELS.length);
+});
+
+test("small models budget both history and replies for their reduced context", async () => {
+  const limits = modelLimits(MODELS[0]);
+  assert.deepEqual(limits, { contextTokens: 1024, replyTokens: 256 });
+  const count = async (text) => text === SYSTEM_PROMPT ? 20 : 150;
+  const history = [{ role: "user", content: "old" }, { role: "assistant", content: "old reply" }, { role: "user", content: "latest" }];
+  const context = await selectContext(history, count, limits.contextTokens, limits.replyTokens);
+  assert.deepEqual(context.messages.slice(1), history.slice(-1));
+  assert.equal(context.omitted, 2);
+  const large = MODELS.find((model) => model.id.startsWith("Llama"));
+  assert.deepEqual(modelLimits(large), { contextTokens: 4096, replyTokens: 512 });
+});
 
 test("warm-up waits for generation and resets its throwaway conversation for both model types", async () => {
   for (const thinking of [false, true]) {

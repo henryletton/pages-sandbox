@@ -12,10 +12,11 @@ import {
 } from "./state.ts";
 import type { ChatMessage, ChatState, Conversation } from "./state.ts";
 import { ChatRuntime, ChatRuntimeError } from "./runtime.ts";
+import { availableModels, isMobileDevice, modelBlockReason, preferredModel } from "./compatibility.ts";
+import type { DeviceCapability } from "./compatibility.ts";
 import "./local-chat.css";
 
 type Operation = { kind: "download" | "load" | "delete" | "unload" | "reply"; modelId: string };
-type Capability = { checking: boolean; supported: boolean; f16: boolean; message: string };
 
 function friendlyError(error: unknown) {
   if (error instanceof DOMException && error.name === "QuotaExceededError") {
@@ -36,7 +37,8 @@ export default function LocalChat() {
   const [cacheError, setCacheError] = useState("");
   const [storageUsage, setStorageUsage] = useState("");
   const [modelsOpen, setModelsOpen] = useState(true);
-  const [capability, setCapability] = useState<Capability>({ checking: true, supported: false, f16: false, message: "Checking this browser…" });
+  const [showUnavailable, setShowUnavailable] = useState(false);
+  const [capability, setCapability] = useState<DeviceCapability>({ checking: true, supported: false, f16: false, mobile: false, message: "Checking this browser…" });
   const [operation, setOperation] = useState<Operation | null>(null);
   const operationRef = useRef<Operation | null>(null);
   const runtime = useRef<ChatRuntime | null>(null);
@@ -59,10 +61,15 @@ export default function LocalChat() {
   const mounted = useRef(true);
 
   const conversation = state.conversations.find((chat) => chat.id === state.activeId)!;
-  const selectedModel = findModel(conversation.modelId)!;
+  const eligibleModels = availableModels(capability);
+  const selectedModel = preferredModel(conversation.modelId, capability) ?? findModel(conversation.modelId)!;
+  const selectedBlockReason = modelBlockReason(selectedModel, capability);
+  // Keep cached files manageable even if a model is no longer offered here.
+  const visibleModels = MODELS.filter((model) => showUnavailable || !modelBlockReason(model, capability)
+    || modelStatus[model.id] === "downloaded" || modelStatus[model.id] === "partial");
   const busy = operation !== null;
   const generating = operation?.kind === "reply";
-  const ready = loadedId === selectedModel.id && capability.supported;
+  const ready = loadedId === selectedModel.id && !selectedBlockReason;
   const latest = conversation.messages.at(-1);
 
   function commit(update: (current: ChatState) => ChatState) {
@@ -112,13 +119,18 @@ export default function LocalChat() {
     void (async () => {
       try {
         if (!window.isSecureContext || !navigator.gpu || !window.caches) {
-          throw new Error("Local chat needs a desktop browser with WebGPU and site storage, on HTTPS or localhost. Try an up-to-date Chrome or Edge with graphics acceleration enabled.");
+          throw new Error("Local chat needs WebGPU and site storage, on HTTPS or localhost. Update your browser and operating system; on desktop, check graphics acceleration.");
         }
         const adapter = await navigator.gpu.requestAdapter();
-        if (!adapter) throw new Error("This browser could not access a WebGPU adapter. Check graphics acceleration or try another desktop browser.");
-        if (mounted.current) setCapability({ checking: false, supported: true, f16: adapter.features.has("shader-f16"), message: "WebGPU available" });
+        if (!adapter) throw new Error("This browser could not access a WebGPU adapter. Update your browser or check graphics acceleration.");
+        const reportedMemory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+        if (mounted.current) setCapability({
+          checking: false, supported: true, f16: adapter.features.has("shader-f16"),
+          mobile: isMobileDevice(navigator.userAgent, navigator.maxTouchPoints),
+          memoryGB: reportedMemory, message: "WebGPU available",
+        });
       } catch (cause) {
-        if (mounted.current) setCapability({ checking: false, supported: false, f16: false, message: friendlyError(cause) });
+        if (mounted.current) setCapability({ checking: false, supported: false, f16: false, mobile: false, message: friendlyError(cause) });
       }
     })();
     void refreshCache();
@@ -146,12 +158,18 @@ export default function LocalChat() {
   }, [conversation.messages, state.activeId]);
 
   function chooseModel(modelId: string) {
+    const model = findModel(modelId);
+    if (!model || modelBlockReason(model, capability)) return;
     updateConversation(conversation.id, (chat) => ({ ...chat, modelId, updatedAt: Date.now() }));
     setError("");
   }
 
   async function manageModel(model: LocalModel, kind: Exclude<Operation["kind"], "reply">) {
     if (operationRef.current) return;
+    if ((kind === "download" || kind === "load") && modelBlockReason(model, capability)) {
+      setError(modelBlockReason(model, capability));
+      return;
+    }
     setBusy({ modelId: model.id, kind });
     setError("");
     setAnnouncement(`${kind === "download" ? "Downloading" : kind === "load" ? "Loading" : kind === "delete" ? "Deleting" : "Unloading"} ${model.name}…`);
@@ -177,7 +195,7 @@ export default function LocalChat() {
           setAnnouncement(kind === "delete" ? `${model.name} download deleted. Your chats are still saved.` : `${model.name} unloaded. Its download is still saved.`);
         } else {
           if (await getCacheStatus(model) !== "downloaded") throw new Error("This model needs an explicit download first. Open Models to download or restore its files.");
-          if (!capability.supported || (model.needsF16 && !capability.f16)) throw new Error("This GPU does not support this model. Try Llama 3.2 · 1B.");
+          if (modelBlockReason(model, capability)) throw new Error(modelBlockReason(model, capability));
           await runtime.current?.unload();
           runtime.current?.dispose();
           setLoadedId(null);
@@ -316,19 +334,22 @@ export default function LocalChat() {
       </div>
       {modelsOpen && <div id="lc-models" className="lc-model-manager">
         <p className="lc-manager-note">Downloads are saved separately from chats. Loading uses GPU memory; unloading keeps the download.</p>
+        {capability.supported && <p className="lc-manager-note">{capability.mobile ? "Phones and tablets are offered only the smallest models to reduce memory pressure. " : "Models are filtered using GPU features and device memory when available. "}Browsers cannot report available tab memory, so even an offered model may fail. SmolLM2 uses a shorter conversation context to save memory.</p>}
+        {!capability.checking && <button className="lc-link-button" aria-pressed={showUnavailable} onClick={() => setShowUnavailable(!showUnavailable)}>{showUnavailable ? "Hide unavailable models" : "Show unavailable models"}</button>}
         {cacheError && <p className="lc-notice lc-warning" role="status">{cacheError} <button disabled={busy} onClick={() => void refreshCache()}>Refresh model list</button></p>}
         <div className="lc-model-grid">
-          {MODELS.map((model) => {
+          {visibleModels.map((model) => {
             const status = modelStatus[model.id];
             const isLoaded = loadedId === model.id;
             const isWorking = operation?.modelId === model.id;
-            const compatible = capability.supported && (!model.needsF16 || capability.f16);
+            const blockReason = modelBlockReason(model, capability);
+            const compatible = !blockReason;
             return <article className={`lc-model-card${isLoaded ? " lc-model-loaded" : ""}`} key={model.id}>
               <div className="lc-card-top"><span className="lc-eyebrow">{model.label}</span><span className="lc-model-status">{isWorking && operation.kind === "download" ? "Downloading" : isWorking && operation.kind === "load" ? (warmingUp ? "Warming up" : "Loading") : isLoaded ? "Loaded" : status === "downloaded" ? "Downloaded" : status === "partial" ? "Partial download" : status === "missing" ? "Not downloaded" : "Checking…"}</span></div>
               <h3>{model.name}</h3><p>{model.description}</p>
-              <dl><div><dt>Download</dt><dd>≈ {formatBytes(model.approximateBytes)}</dd></div><div><dt>GPU memory</dt><dd>≈ {(model.memoryMB / 1000).toFixed(1)} GB</dd></div></dl>
+              <dl><div><dt>Download</dt><dd>≈ {formatBytes(model.approximateBytes)}</dd></div><div><dt>GPU memory</dt><dd>≈ {formatBytes(model.memoryMB * 1_000_000)}</dd></div></dl>
               <a className="lc-model-source" href={model.baseUrl.replace("/resolve/main/", "")} target="_blank" rel="noreferrer">Model details &amp; licence</a>
-              {model.needsF16 && capability.supported && !capability.f16 && <p className="lc-card-note">This GPU lacks float16 support. Try Llama instead.</p>}
+              {blockReason && <p className="lc-card-note">{blockReason}</p>}
               {isWorking && operation.kind === "download" && <div className="lc-progress" role="status"><progress aria-label={`Downloading ${model.name}`} value={progress?.completed || 0} max={progress?.total || model.approximateBytes} /><span>{progress ? `${formatBytes(progress.completed)} / ≈ ${formatBytes(progress.total)}` : "Preparing download…"}</span><small>{progress?.file}</small></div>}
               {isWorking && operation.kind === "load" && <div className="lc-progress" role="status"><progress aria-label={`Loading ${model.name}`} value={warmingUp ? undefined : loadProgress} max={1} /><span>{warmingUp ? "Warming up… The first run may briefly pause the page." : "Loading into GPU memory…"}</span></div>}
               {deleteModelId === model.id ? <div className="lc-delete-confirm"><p>Delete these model files? Saved chats will stay.</p><button className="lc-button lc-danger" disabled={busy} onClick={() => void manageModel(model, "delete")}>Delete files</button><button className="lc-button lc-secondary" onClick={() => setDeleteModelId(null)}>Cancel</button></div> : <div className="lc-card-actions">
@@ -358,8 +379,8 @@ export default function LocalChat() {
         </aside>
 
         <div className="lc-chat-pane">
-          <div className="lc-chat-toolbar"><div className="lc-model-picker"><label htmlFor="lc-model-choice">Chat with</label><select id="lc-model-choice" value={selectedModel.id} disabled={busy} onChange={(event) => chooseModel(event.target.value)}>{MODELS.map((model) => <option value={model.id} key={model.id}>{model.name}</option>)}</select></div>
-            {operation?.kind === "load" ? <><span role="status">{warmingUp ? "Warming up…" : "Loading model…"}</span><button className="lc-button lc-secondary" onClick={() => runtime.current?.dispose("Loading cancelled. The download is still saved.", true)}>Cancel loading</button></> : ready ? <span className="lc-ready">Ready on your device</span> : <button className="lc-button lc-secondary" disabled={busy || !capability.supported || (selectedModel.needsF16 && !capability.f16)} onClick={() => { if (modelStatus[selectedModel.id] === "downloaded") void manageModel(selectedModel, "load"); else setModelsOpen(true); }}>{modelStatus[selectedModel.id] === "downloaded" ? "Load selected model" : "Choose a download"}</button>}
+          <div className="lc-chat-toolbar"><div className="lc-model-picker"><label htmlFor="lc-model-choice">Chat with</label><select id="lc-model-choice" value={selectedModel.id} disabled={busy || !eligibleModels.length} onChange={(event) => chooseModel(event.target.value)}>{!eligibleModels.length && <option value={selectedModel.id}>No models available</option>}{eligibleModels.map((model) => <option value={model.id} key={model.id}>{model.name}</option>)}</select></div>
+            {operation?.kind === "load" ? <><span role="status">{warmingUp ? "Warming up…" : "Loading model…"}</span><button className="lc-button lc-secondary" onClick={() => runtime.current?.dispose("Loading cancelled. The download is still saved.", true)}>Cancel loading</button></> : ready ? <span className="lc-ready">Ready on your device</span> : <button className="lc-button lc-secondary" disabled={busy || !!selectedBlockReason} onClick={() => { if (modelStatus[selectedModel.id] === "downloaded") void manageModel(selectedModel, "load"); else setModelsOpen(true); }}>{modelStatus[selectedModel.id] === "downloaded" ? "Load selected model" : "Choose a download"}</button>}
           </div>
           <div className="lc-transcript" ref={transcript} role="region" aria-label="Conversation messages" tabIndex={0} onScroll={() => { const node = transcript.current; if (node) followMessages.current = node.scrollHeight - node.scrollTop - node.clientHeight < 100; }}>
             {!conversation.messages.length ? <div className="lc-empty"><div className="lc-chat-mark" aria-hidden="true"><span /><span /><span /></div><p className="lc-eyebrow">A CONVERSATION, CLOSE TO HOME</p><h2>What's on your mind?</h2><p>{ready ? "You're ready. Say hello, follow a thought, or ask something you've been wondering." : "Download a model and load it to get started. Everything you say stays here."}</p>

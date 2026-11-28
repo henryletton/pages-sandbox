@@ -9,6 +9,8 @@ export interface LocalModel {
   memoryMB: number;
   needsF16: boolean;
   recurrent?: boolean;
+  contextTokens?: number;
+  replyTokens?: number;
 }
 
 // These libraries match the pinned WebLLM 0.2.89 dependency. Model files are
@@ -18,10 +20,36 @@ const libraryBase =
 
 export const MODELS: readonly LocalModel[] = [
   {
+    id: "SmolLM2-360M-Instruct-q4f16_1-MLC",
+    name: "SmolLM2 · 360M",
+    label: "START SMALL",
+    description: "A small model for simple chats. Lower memory use, with more limited answers. Requires float16 support.",
+    baseUrl: "https://huggingface.co/mlc-ai/SmolLM2-360M-Instruct-q4f16_1-MLC/resolve/main/",
+    libraryUrl: libraryBase + "SmolLM2-360M-Instruct-q4f16_1_cs1k-webgpu.wasm",
+    approximateBytes: 220_000_000,
+    memoryMB: 376,
+    needsF16: true,
+    contextTokens: 1024,
+    replyTokens: 256,
+  },
+  {
+    id: "SmolLM2-360M-Instruct-q4f32_1-MLC",
+    name: "SmolLM2 · 360M (float32)",
+    label: "SMALL ALTERNATIVE",
+    description: "The same small model for GPUs without float16 support. Uses a little more memory.",
+    baseUrl: "https://huggingface.co/mlc-ai/SmolLM2-360M-Instruct-q4f32_1-MLC/resolve/main/",
+    libraryUrl: libraryBase + "SmolLM2-360M-Instruct-q4f32_1_cs1k-webgpu.wasm",
+    approximateBytes: 220_000_000,
+    memoryMB: 580,
+    needsF16: false,
+    contextTokens: 1024,
+    replyTokens: 256,
+  },
+  {
     id: "Llama-3.2-1B-Instruct-q4f32_1-MLC",
     name: "Llama 3.2 · 1B",
-    label: "START SMALL",
-    description: "The lightest download here. A good place to try local chat.",
+    label: "MORE CAPABLE",
+    description: "A larger model for more capable replies. Needs substantially more memory than SmolLM2.",
     baseUrl: "https://huggingface.co/mlc-ai/Llama-3.2-1B-Instruct-q4f32_1-MLC/resolve/main/",
     libraryUrl: libraryBase + "Llama-3.2-1B-Instruct-q4f32_1_cs1k-webgpu.wasm",
     approximateBytes: 720_000_000,
@@ -57,6 +85,13 @@ export const MODELS: readonly LocalModel[] = [
 export const DEFAULT_MODEL_ID = MODELS[0].id;
 export const CONTEXT_TOKENS = 4096;
 export const REPLY_TOKENS = 512;
+
+export function modelLimits(model: LocalModel) {
+  return {
+    contextTokens: model.contextTokens ?? CONTEXT_TOKENS,
+    replyTokens: model.replyTokens ?? REPLY_TOKENS,
+  };
+}
 
 export function findModel(id: string) {
   return MODELS.find((model) => model.id === id);

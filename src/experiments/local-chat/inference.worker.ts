@@ -2,7 +2,7 @@
 import { MLCEngine } from "@mlc-ai/web-llm";
 import { ContextError, selectContext, stripEmptyThinkingPrefix } from "./context.ts";
 import { getCacheStatus, readOnlyCache } from "./model-cache.ts";
-import { CONTEXT_TOKENS, REPLY_TOKENS, findModel } from "./models.ts";
+import { CONTEXT_TOKENS, REPLY_TOKENS, findModel, modelLimits } from "./models.ts";
 import type { WorkerCommand, WorkerEvent } from "./protocol.ts";
 import { warmUpModel } from "./warmup.ts";
 
@@ -17,6 +17,7 @@ let engine: MLCEngine | null = null;
 let busy = false;
 let stopped = false;
 let thinkingModel = false;
+let limits = { contextTokens: CONTEXT_TOKENS, replyTokens: REPLY_TOKENS };
 function post(event: WorkerEvent) { host.postMessage(event); }
 
 host.onmessage = async ({ data }: MessageEvent<WorkerCommand>) => {
@@ -37,6 +38,7 @@ host.onmessage = async ({ data }: MessageEvent<WorkerCommand>) => {
       if (!model) throw new Error("Unknown model.");
       if (await getCacheStatus(model) !== "downloaded") throw new Error("This download is incomplete. Open Models and download its missing files first.");
       await engine?.unload();
+      limits = modelLimits(model);
       engine = new MLCEngine({
         logLevel: "ERROR",
         appConfig: {
@@ -46,7 +48,7 @@ host.onmessage = async ({ data }: MessageEvent<WorkerCommand>) => {
             model: model.baseUrl,
             model_lib: model.libraryUrl,
             overrides: {
-              context_window_size: CONTEXT_TOKENS,
+              context_window_size: limits.contextTokens,
               ...(model.recurrent ? { max_history_size: 1, conv_config: { stop_token_ids: [248046, 248044] } } : {}),
             },
           }],
@@ -65,7 +67,7 @@ host.onmessage = async ({ data }: MessageEvent<WorkerCommand>) => {
     } else {
       const activeEngine = engine;
       if (!activeEngine) throw new Error("Load a model before sending a message.");
-      const context = await selectContext(data.history, async (text) => (await activeEngine.tokenize(text)).length);
+      const context = await selectContext(data.history, async (text) => (await activeEngine.tokenize(text)).length, limits.contextTokens, limits.replyTokens);
       post({ id: data.id, type: "context", omitted: context.omitted });
       let content = "";
       let finishReason: string | null = null;
@@ -74,7 +76,7 @@ host.onmessage = async ({ data }: MessageEvent<WorkerCommand>) => {
         const chunks = await activeEngine.chat.completions.create({
           messages: context.messages,
           stream: true,
-          max_tokens: REPLY_TOKENS,
+          max_tokens: limits.replyTokens,
           temperature: 0.7,
           ...(thinkingModel ? { extra_body: { enable_thinking: false } } : {}),
         });
