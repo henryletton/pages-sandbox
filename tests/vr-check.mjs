@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { chromium } from "playwright";
 import { createServer } from "vite";
+import { checkHeadset } from "./headset.mjs";
 
 // These are project thresholds in CSS pixels, independent of the site's CSS.
 function inspectControls() {
@@ -168,6 +169,22 @@ async function exercise(page, hash, scan) {
       await scan("setup and rules");
       await checkClover(page, scan);
       break;
+    case "#/shape-lab": {
+      await page.locator(".sl-maker").waitFor({timeout:15000});
+      const choose = name => page.getByRole("button", {name, exact:true}).tap();
+      await tap(".sl-choices [aria-expanded]");
+      await choose("Prism");
+      await choose("Mint");
+      await choose("+ Create prism");
+      await choose("Larger");
+      await choose("Save build");
+      for (const summary of await page.locator(".sl summary").all()) await summary.tap();
+      await scan("custom prism, selected block and settings");
+      await choose("Recycle");
+      await choose("Undo");
+      assert.ok(await page.locator(".sl-edit option").filter({ hasText:"Mint Prism" }).count());
+      break;
+    }
   }
 }
 
@@ -232,6 +249,7 @@ try {
       warnings.add(width + "×" + height + " check incomplete — " + error.message);
     }
   }
+  await checkHeadset(browser,server.resolvedUrls.local[0]);
 } finally {
   await browser?.close();
   await server.close();

@@ -5,6 +5,7 @@ import CantStop from "./experiments/cant-stop/CantStop";
 
 const LocalChat = lazy(() => import("./experiments/local-chat/LocalChat"));
 const SoClover = lazy(() => import("./experiments/so-clover/SoClover"));
+const ShapeLab = lazy(() => import("./experiments/shape-lab/ShapeLab"));
 
 const experiments = [
   {
@@ -49,6 +50,14 @@ const experiments = [
     tag: "WORD GAME / LOCAL AI",
     description: "Trade four word clues with a local model and piece each other’s clover back together.",
     color: "clover",
+  },
+  {
+    slug: "shape-lab",
+    number: "06",
+    name: "Shape Lab",
+    tag: "WEBXR / PHYSICS",
+    description: "Build a colourful sculpture on a virtual workbench. Try it on screen, in VR or in your own room.",
+    color: "shapes",
   },
 ] as const;
 
@@ -123,6 +132,10 @@ export default function App() {
         ) : route === "so-clover" ? (
           <Suspense fallback={<p className="wrap notice" role="status">Opening So Clover!…</p>}>
             <SoClover />
+          </Suspense>
+        ) : route === "shape-lab" ? (
+          <Suspense fallback={<p className="wrap notice" role="status">Opening Shape Lab…</p>}>
+            <ShapeLab />
           </Suspense>
         ) : (
           <section className="wrap page-intro">
@@ -235,6 +248,8 @@ function Home() {
                   <span>⚄</span>
                   <span>⚂</span>
                 </div>
+              ) : item.color === "shapes" ? (
+                <div className="mini-shapes"><i /><i /><i /><i /></div>
               ) : item.color === "clover" ? (
                 <div className="mini-clover"><span>pine</span><b>✤</b><span>violin</span></div>
               ) : (

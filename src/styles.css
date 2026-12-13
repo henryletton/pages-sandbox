@@ -251,6 +251,12 @@ p {
 .dice { --art: #e8ecd9; }
 .chat { --art: #dce9e3; }
 .clover { --art: #cce7b8; }
+.shapes { --art: #cfe2dc; }
+.mini-shapes { display: grid; grid-template-columns: 55px 55px; gap: 2px 16px; transform: rotate(-7deg); }
+.mini-shapes i { height: 55px; border-radius: 5px; background: #4284ee; box-shadow: inset -7px -8px #1b344e30; }
+.mini-shapes i:first-child { grid-column: span 2; width: 78px; justify-self: center; background: #f46048; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.mini-shapes i:nth-child(2) { grid-column: span 2; height: 30px; background: #ffb42d; }
+.mini-shapes i:last-child { background: #31bd91; }
 @media (max-width: 1180px) {
   .experiment-nav button { display: inline-flex; }
   .experiment-nav .experiment-links { width: 100%; }

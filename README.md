@@ -9,8 +9,11 @@ A collection of independent browser experiments built with **React, TypeScript, 
 | Can’t Stop     | `#/cant-stop`      | Standard shared-screen 2–4 player dice game, with bank/bust decisions, column claims, victory, and local autosave  |
 | Local Chat     | `#/local-chat`     | WebGPU chat with explicit model downloads, local conversations, model switching, and streamed replies             |
 | So Clover!     | `#/so-clover`      | Exchange word-association puzzles with 1–3 downloaded models and score each partnership out of 12                 |
+| Shape Lab      | `#/shape-lab`      | Build, stack, resize and recycle blocks on screen, in VR or in passthrough                                       |
 
 Hash URLs support bookmarks, refresh, and browser back/forward on GitHub Pages without server routing. Each experiment has its own component, styles, and supporting logic under `src/experiments/`.
+
+Before changing an interface, see the [UX and VR design guide](docs/ux-and-vr.md) for design principles, headset review steps and how to refine the guidance.
 
 ## Local development
 
@@ -26,7 +29,7 @@ Open the local URL printed by Vite (usually `http://127.0.0.1:5173`). Changes up
 ```powershell
 npm.cmd run check    # TypeScript checks
 npm.cmd run check:vr # Headset navigation and control checks in a local browser
-npm.cmd test         # Game-rule and local-chat storage, cache, and context tests
+npm.cmd test         # Game rules, local chat, Shape Lab physics and spatial targets
 npm.cmd run build    # TypeScript checks + production files in dist/
 npm.cmd run preview  # Serve the production build locally
 ```
@@ -43,7 +46,7 @@ npm.cmd run dev
 
 ## Headset browser checks
 
-Pages Lab uses the regular browser window in a headset. The homepage shortcuts and experiment switcher both use the experiment registry. Keep actions usable with a single pointer, provide a tap alternative to dragging, and avoid controls that appear only on hover. Respect reduced motion and keep a visible way out of each experiment.
+The homepage and shared navigation run in a regular headset browser window. The homepage shortcuts and experiment switcher both use the experiment registry. Keep actions usable with a single pointer, provide a tap alternative to dragging, and avoid controls that appear only on hover. Respect reduced motion and keep a visible way out of each experiment. Inside an immersive session, [size targets by viewing distance](docs/ux-and-vr.md#size-controls-for-their-viewing-distance).
 
 Run `npm run check:vr` after installing dependencies. The script uses Playwright with Chromium or an installed Google Chrome. If neither is installed, run `npx playwright install chromium` once. It starts and stops a local Vite server automatically. It uses a fresh browser profile, blocks external requests and uses system fonts. It never downloads AI models.
 
@@ -96,6 +99,20 @@ Cookie Monster reads a detail only when its popup is accepted. Its localStorage 
 Can’t Stop uses standard rules, with no jumping or forced-move variants. Game design: Sid Sackson; [rules reference](https://www.yucata.de/en/Rules/CantStop). This is an independent implementation with original interface artwork.
 
 Shared data, secret API calls, online multiplayer, logins, and server tasks require an external service; do not put secrets in frontend code.
+
+## Shape Lab
+
+Open `#/shape-lab` in a WebGL 2 browser. Three.js and the Rapier physics engine load only on this route. Use **Create** or pull a copy from the green ring, then drag it onto the grid or another block. Drag the background to orbit. The block list and adjustment buttons provide alternatives to dragging. Focus the canvas and press Space to cycle blocks, arrow keys to move, Enter to create, R to rotate, T to tip, + or − to resize, Delete to recycle and Z to undo.
+
+**More** includes a prism with 3–12 sides and adjustable depth. Choose wood, rubber, metal or foam, switch between Earth, Moon and zero gravity, and change grid snapping. The workshop limits builds to 48 blocks and keeps 24 undo steps. **Save build** writes one local snapshot in `pages-lab:shape-lab:v1`. The next visit loads that snapshot. Unsaved changes last until navigation or refresh. Leaving XR returns to the same live build.
+
+For a headset, open the HTTPS Pages site in the headset browser. **Enter VR** starts the studio. **Enter passthrough** starts an immersive AR session, where **Room** can hide or show the studio without leaving the session. These buttons depend on browser support. Use trigger or pinch on buttons, grip or pinch to manipulate blocks directly or by ray, and both hands to resize. **Edit** offers one-handed adjustments and retrieval. **Tools** contains saves, sound and haptics. **Diagnostics** reports live session features and rendering statistics.
+
+Adjust the workbench to seated or standing height from **Room**. In passthrough, **Find table** uses hit testing or mapped horizontal planes. Look at the surface and select when the green ring appears. **Surfaces** adds colliders from available room meshes or planes. Enable **Tracking** under Diagnostics to inspect them. Passthrough alone does not supply collision geometry. Keep the physical space clear and avoid leaning on virtual furniture.
+
+**Pin here** requests an anchor on supported headsets. If persistent handles are available, the site keeps one handle under `pages-lab:shape-lab:anchor:v1`. **Load pin** restores the position separately from the blocks. **Unpin** removes it. Room geometry is processed in memory. Session permissions and available hardware determine whether room data, depth occlusion, estimated lighting, hand joints and haptics are available.
+
+`npm test` includes physics, save validation and spatial target checks. `npm run check:vr` also exercises a simulated Quest 2 via IWER in a test-only page. Check comfort, tracking loss, hand and controller switching, audio, haptics, surfaces, pin restoration and frame timing with a physical headset before drawing conclusions about device support.
 
 ## So Clover!
 
