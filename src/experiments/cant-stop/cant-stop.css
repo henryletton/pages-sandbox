@@ -34,13 +34,15 @@
   flex-wrap: wrap;
 }
 .player-strip > div {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   gap: 5px;
   border: 1px solid #d8dece;
   border-radius: 6px;
   padding: 12px 15px;
-  font-size: 12px;
+  font-size: 1rem;
   background: #f9faf3;
   flex-wrap: wrap;
 }
@@ -49,12 +51,12 @@
   background: #fffdf6;
 }
 .player-strip > div > span:not(.player-dot) {
-  font-size: 10px;
+  font-size: .8125rem;
   margin-left: 8px;
-  color: #79826e;
+  color: #53604e;
 }
 .player-strip small {
-  font-size: 8px;
+  font-size: .8125rem;
   letter-spacing: 1px;
   margin-left: 5px;
   font-weight: 700;
@@ -93,7 +95,7 @@
 }
 .column-cap {
   font-weight: 600;
-  font-size: 13px;
+  font-size: 1rem;
   width: 32px;
   height: 32px;
   border-radius: 50%;
@@ -104,7 +106,7 @@
   gap: 1px;
 }
 .column-cap > span {
-  font-size: 9px;
+  font-size: .8125rem;
 }
 .column-steps {
   display: flex;
@@ -162,16 +164,16 @@
   z-index: 1;
 }
 .column-base {
-  font-size: 11px;
-  color: #70805c;
+  font-size: 1rem;
+  color: #53604e;
 }
 .board-legend {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 5px 20px;
-  font-size: 9px;
-  color: #6e7e5c;
+  font-size: .8125rem;
+  color: #53604e;
   margin: 18px 0 0;
 }
 .turn-panel {
@@ -185,8 +187,8 @@
   overflow-wrap: anywhere;
 }
 .turn-message {
-  font-size: 12px;
-  color: #768069;
+  font-size: 1rem;
+  color: #53604e;
   min-height: 40px;
 }
 .turn-message.bust-message {
@@ -211,7 +213,7 @@
   line-height: 1;
 }
 .pairing-options > .small-label {
-  font-size: 8px;
+  font-size: .8125rem;
 }
 .pairing {
   display: flex;
@@ -222,7 +224,8 @@
   width: 100%;
   padding: 11px 13px;
   border-radius: 5px;
-  margin: 8px 0;
+  margin: var(--control-gap) 0;
+  flex-wrap: wrap;
   text-align: left;
   gap: 12px;
   color: #35472e;
@@ -235,15 +238,15 @@
   white-space: nowrap;
 }
 .pairing > strong > span {
-  font-size: 12px;
+  font-size: 1rem;
   color: #82926e;
 }
 .pairing > span {
-  font-size: 11px;
+  font-size: 1rem;
 }
 .decision-buttons {
   display: grid;
-  gap: 10px;
+  gap: var(--control-gap);
 }
 .game-action {
   width: 100%;
@@ -254,26 +257,26 @@
   padding-top: 18px;
 }
 .runner-summary > .small-label {
-  font-size: 9px;
-  color: #80916e;
+  font-size: .8125rem;
+  color: #53604e;
 }
 .runner-summary > div {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 11px;
+  font-size: 1rem;
   padding-block: 7px;
 }
 .runner-summary strong {
   margin-left: auto;
 }
 .runner-summary small {
-  font-size: 8px;
+  font-size: .8125rem;
   color: #8c6723;
 }
 .runner-summary > p {
-  font-size: 11px;
-  color: #839272;
+  font-size: 1rem;
+  color: #53604e;
   margin-top: 12px;
 }
 .winner-banner {
@@ -281,7 +284,7 @@
   padding: 16px;
   text-align: center;
   border-radius: 5px;
-  font-size: 12px;
+  font-size: 1rem;
 }
 .winner-banner button {
   margin-top: 14px;
@@ -296,7 +299,7 @@
 }
 .game-bottom p {
   margin: 0;
-  font-size: 11px;
+  font-size: 1rem;
 }
 .rules {
   margin-top: 28px;
@@ -304,10 +307,10 @@
 .rules summary {
   font-weight: 600;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 1rem;
 }
 .rules ol {
-  font-size: 13px;
+  font-size: 1rem;
   line-height: 1.8;
   padding-left: 20px;
   max-width: 900px;
@@ -316,16 +319,18 @@
   padding: 6px 0;
 }
 .rules .muted {
-  font-size: 11px;
+  font-size: 1rem;
   margin-bottom: 0;
 }
 .rules-link {
+  display: inline-flex;
+  align-items: center;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 @media (max-width: 950px) {
   .game-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .board {
     height: 395px;
@@ -365,21 +370,14 @@
   }
   .player-strip > div {
     padding: 9px;
-    font-size: 11px;
-  }
-  .game-bottom .button-row {
-    gap: 6px;
-  }
-  .game-bottom .button {
-    font-size: 11px;
-    padding: 8px;
+    font-size: 1rem;
   }
   .die {
     width: 50px;
     height: 54px;
   }
   .board-legend {
-    font-size: 8px;
+    font-size: .8125rem;
   }
   .turn-panel h2 {
     font-size: 23px;

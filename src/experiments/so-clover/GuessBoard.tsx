@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { CardFace, CloverBoard } from "./Board.tsx";
-import { complete, SLOTS, verify } from "./engine.ts";
+import { complete, edge, SIDES, SLOTS, verify } from "./engine.ts";
 import type { Attempt, Draft, Puzzle } from "./engine.ts";
 
 export default function GuessBoard({ puzzle, clues, name, finish }: {
@@ -54,6 +54,16 @@ export default function GuessBoard({ puzzle, clues, name, finish }: {
           <CardFace cards={puzzle.cards} placement={{ card, turns: turns[card] }} />
         </button>)}</div>
       <div className="sc-adjust"><strong>{selected === null ? "Card controls" : `Selected · Card ${String.fromCharCode(65 + selected)}`}</strong>
+        {selected !== null && (
+          <dl className="sc-card-words">
+            {SIDES.map((side, i) => (
+              <div key={side}>
+                <dt>{side}</dt>
+                <dd>{edge(puzzle.cards, { card: selected, turns: turns[selected] }, i)}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
         <div className="button-row">
           <button disabled={selected === null} onClick={() => rotate(-1)}>↶ Left</button>
           <button disabled={selected === null} onClick={() => rotate(1)}>↷ Right</button>

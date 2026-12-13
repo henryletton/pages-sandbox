@@ -6,7 +6,7 @@
   margin: 0 0 18px;
 }
 .chaos-toolbar p {
-  font-size: 13px;
+  font-size: 1rem;
   margin: 0;
   color: #6d5a7b;
 }
@@ -18,7 +18,6 @@
   overflow: auto;
   border: 1px solid #cdb8d7;
   border-radius: 10px;
-  overscroll-behavior: contain;
   scrollbar-color: #9673a8 #ede2f2;
   transition: background 0.15s;
 }
@@ -37,18 +36,31 @@
   font-size: 30px;
 }
 .chaos-banner .eyebrow {
-  font-size: 8px;
+  font-size: .8125rem;
 }
 .chaos-banner > span {
-  font-size: 12px;
+  font-size: 1rem;
 }
 .chaos-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 23px;
   transition: transform 0.4s ease;
 }
+/* Reserve enough space for tapping even after the grid is compressed. */
+.chaos-grid[data-direction="up"] {
+  --target: 62px;
+  --control-gap: 16px;
+}
+.chaos-grid[data-direction="left"] {
+  --control-gap: 15px;
+}
+.chaos-card .field {
+  margin-bottom: max(15px, var(--control-gap));
+}
 .chaos-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
   background: #fffafb;
   border: 1px solid #cbb7d7;
   border-radius: 9px;
@@ -58,16 +70,16 @@
   box-shadow: 3px 4px 0 #bda3ca40;
 }
 .chaos-number {
-  font-size: 9px;
+  font-size: .8125rem;
   letter-spacing: 1px;
-  color: #8b709b;
+  color: #654875;
 }
 .chaos-card h3 {
   margin: 16px 0;
 }
 .chaos-card p {
-  font-size: 12px;
-  color: #85708e;
+  font-size: 1rem;
+  color: #654875;
   margin: 14px 0 0;
 }
 .chaos-card .field {
@@ -90,10 +102,10 @@
 .background-button {
   border: 0;
   background: none;
-  color: #776080;
+  color: #654875;
   text-decoration: underline;
-  font-size: 10px;
-  padding: 12px 0 0;
+  font-size: 1rem;
+  padding: 8px 0;
 }
 .cog-button {
   width: 65px;
@@ -106,6 +118,7 @@
   color: #6d497f;
 }
 .chaos-card input[type="range"] {
+  margin: 0;
   accent-color: #795892;
 }
 .contrary-checkbox {
@@ -113,7 +126,7 @@
   gap: 12px;
   align-items: center;
   margin-top: 25px;
-  font-size: 15px;
+  font-size: 1rem;
 }
 .contrary-checkbox input {
   width: 20px;
@@ -126,14 +139,14 @@
 }
 .chaos-bottom {
   text-align: center;
-  font-size: 12px;
-  color: #856b94;
+  font-size: 1rem;
+  color: #654875;
   margin-top: 60px;
 }
 .chaos-explanation {
   margin-top: 20px;
-  font-size: 12px;
-  color: #6c7464;
+  font-size: 1rem;
+  color: #53604e;
 }
 .chaos-explanation summary {
   cursor: pointer;
@@ -142,7 +155,7 @@
   max-width: 800px;
   margin-top: 15px;
 }
-@media (max-width: 650px) {
+@media (max-width: 760px) {
   .chaos-toolbar {
     align-items: stretch;
     flex-direction: column;
@@ -158,7 +171,7 @@
     padding: 20px;
   }
   .chaos-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .chaos-banner h2 {
     font-size: 25px;

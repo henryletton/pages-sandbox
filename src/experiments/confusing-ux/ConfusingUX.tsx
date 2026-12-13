@@ -71,6 +71,9 @@ export default function ConfusingUX() {
         </div>
         <div
           className="chaos-viewport"
+          tabIndex={0}
+          role="region"
+          aria-label="Scrollable experiment"
           style={{ background: `hsl(${state.hue} 38% 91%)` }}
           key={resetKey}
           onScroll={(e) => {
@@ -103,6 +106,7 @@ export default function ConfusingUX() {
             </div>
             <div
               className="chaos-grid"
+              data-direction={state.direction}
               style={{
                 transform:
                   state.direction === "down"
@@ -198,6 +202,22 @@ export default function ConfusingUX() {
                     aria-label="Backwards volume control"
                   />
                 </label>
+                <div className="button-row">
+                  <button
+                    className="button secondary"
+                    disabled={state.slider === 0}
+                    onClick={() => update({ slider: Math.max(0, state.slider - 10) })}
+                  >
+                    ← Left
+                  </button>
+                  <button
+                    className="button secondary"
+                    disabled={state.slider === 100}
+                    onClick={() => update({ slider: Math.min(100, state.slider + 10) })}
+                  >
+                    Right →
+                  </button>
+                </div>
                 <p>
                   Move right for less. Move left for more. There is no audio.
                 </p>

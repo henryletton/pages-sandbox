@@ -25,6 +25,7 @@ Open the local URL printed by Vite (usually `http://127.0.0.1:5173`). Changes up
 
 ```powershell
 npm.cmd run check    # TypeScript checks
+npm.cmd run check:vr # Headset navigation and control checks in a local browser
 npm.cmd test         # Game-rule and local-chat storage, cache, and context tests
 npm.cmd run build    # TypeScript checks + production files in dist/
 npm.cmd run preview  # Serve the production build locally
@@ -39,6 +40,18 @@ $nodeDir = Get-ChildItem -LiteralPath .tools -Directory -Filter 'node-v24.*-win-
 $env:Path = "$($nodeDir.FullName);$env:Path"
 npm.cmd run dev
 ```
+
+## Headset browser checks
+
+Pages Lab uses the regular browser window in a headset. The homepage shortcuts and experiment switcher both use the experiment registry. Keep actions usable with a single pointer, provide a tap alternative to dragging, and avoid controls that appear only on hover. Respect reduced motion and keep a visible way out of each experiment.
+
+Run `npm run check:vr` after installing dependencies. The script uses Playwright with Chromium or an installed Google Chrome. If neither is installed, run `npx playwright install chromium` once. It starts and stops a local Vite server automatically. It uses a fresh browser profile, blocks external requests and uses system fonts. It never downloads AI models.
+
+The check follows homepage links at 1280 × 720, 960 × 600 and 390 × 844 with a coarse pointer, no hover and reduced motion. It covers shared navigation, the missing-page route and each experiment, including the cookie dialog, dice choices, chat management and a clover puzzle with a test partner. New experiment cards are discovered automatically. Add steps to `exercise` in `tests/vr-check.mjs` for controls that appear later.
+
+The project targets at least **48 × 48 CSS pixels** per control, **12 pixels** between targets and **16 pixels** for control text. A clickable checkbox label counts as the target. The check also flags page overflow, blocked centres, missing tab stops and animation running under reduced motion. It reports the window, route, state and offending control. Findings or an incomplete run give a nonzero local exit code. GitHub Actions reports warnings and continues to deployment.
+
+These measurements approximate pointing in a headset browser. For a Quest 2 spot check, resize the browser window, open an experiment from the shortcuts, switch experiments, scroll inside a panel, activate controls with the trigger and return home. Check readability and comfort at your usual viewing distance. Automated checks cannot verify those, every interaction state or device support for WebGPU.
 
 ## Publish on GitHub Pages
 

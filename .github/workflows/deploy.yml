@@ -26,6 +26,12 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Check headset usability in Chrome
+        id: headset
+        continue-on-error: true
+        run: npm run check:vr
+      - if: steps.headset.outcome == 'failure'
+        run: echo "::warning::Headset check found issues or could not finish. See the check log above."
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
         with:

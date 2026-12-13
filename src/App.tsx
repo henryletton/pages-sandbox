@@ -66,7 +66,7 @@ export default function App() {
     const change = () => {
       setRoute(getRoute());
       window.scrollTo(0, 0);
-      main.current?.focus();
+      main.current?.focus({ preventScroll: true });
     };
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
@@ -106,23 +106,7 @@ export default function App() {
           </a>
         </nav>
       </header>
-      {experiment && (
-        <nav className="experiment-nav wrap" aria-label="Experiment navigation">
-          <a href="#/">← Back to the lab</a>
-          <div>
-            {experiments.map((item) => (
-              <a
-                href={`#/${item.slug}`}
-                key={item.slug}
-                aria-current={route === item.slug ? "page" : undefined}
-              >
-                {item.number}
-                <span> {item.name}</span>
-              </a>
-            ))}
-          </div>
-        </nav>
-      )}
+      {experiment && <ExperimentNav key={route} current={route} />}
       <main id="main" ref={main} tabIndex={-1}>
         {!route ? (
           <Home />
@@ -163,26 +147,68 @@ export default function App() {
   );
 }
 
+function ExperimentLinks({ current }: { current?: string }) {
+  return (
+    <div className="experiment-links" id="experiment-links">
+      {experiments.map((item) => (
+        <a
+          className={item.color}
+          href={`#/${item.slug}`}
+          key={item.slug}
+          aria-current={current === item.slug ? "page" : undefined}
+        >
+          <span aria-hidden="true">{item.number}</span>
+          {item.name}
+        </a>
+      ))}
+    </div>
+  );
+}
+
+function ExperimentNav({ current }: { current: string }) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <nav className="experiment-nav wrap" aria-label="Experiment navigation">
+      <a href="#/">← Back to the lab</a>
+      <button
+        className="button secondary"
+        aria-expanded={expanded}
+        aria-controls="experiment-links"
+        onClick={() => setExpanded(!expanded)}
+      >
+        Switch experiment {expanded ? "−" : "+"}
+      </button>
+      <ExperimentLinks current={current} />
+    </nav>
+  );
+}
+
 function Home() {
   return (
     <div className="wrap home">
-      <section className="home-intro">
-        <p className="eyebrow">
-          <span className="status-dot" /> A COLLECTION OF BROWSER EXPERIMENTS
-        </p>
-        <h1>
-          A little space.
-          <br />A few <em>curious ideas.</em>
-        </h1>
-        <p>
-          Some things to play with, poke at, and figure out.
-          <br />
-          Each experiment is its own little world. Pick a door.
-        </p>
-        <span className="home-index">
-          THE EXPERIMENTS <span>↓</span> 001 — {String(experiments.length).padStart(3, "0")}
-        </span>
-      </section>
+      <div className="home-heading">
+        <section className="home-intro">
+          <p className="eyebrow">
+            <span className="status-dot" /> A COLLECTION OF BROWSER EXPERIMENTS
+          </p>
+          <h1>
+            A little space.
+            <br />A few <em>curious ideas.</em>
+          </h1>
+          <p>
+            Some things to play with, poke at, and figure out.
+            <br />
+            Each experiment is its own little world. Pick a door.
+          </p>
+        </section>
+        <nav className="quick-links" aria-label="Jump to an experiment">
+          <p className="eyebrow">JUMP TO AN EXPERIMENT</p>
+          <ExperimentLinks />
+        </nav>
+      </div>
+      <span className="home-index">
+        THE EXPERIMENTS <span>↓</span> 001 — {String(experiments.length).padStart(3, "0")}
+      </span>
       <section className="experiment-grid" aria-label="Choose an experiment">
         {experiments.map((item) => (
           <a

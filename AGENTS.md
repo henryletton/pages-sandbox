@@ -4,6 +4,7 @@
 - This is a static GitHub Pages site deployed beneath `/pages-sandbox/`. Preserve relative asset paths and the Vite base setting.
 - Start with `src/App.tsx` for the index and shared navigation, `src/styles.css` for shared styling, and `src/experiments/` for independent experiment content and interactions. Use `public/` for static assets.
 - Keep interactions keyboard accessible, layouts responsive, and reduced-motion preferences respected.
+- Keep the homepage, shared navigation and experiment controls usable with a headset pointer. Aim for 48 × 48 CSS pixel hit areas, 12 px gaps and 16 px control text. Provide tap alternatives for hover and dragging. Run `npm run check:vr` after UI changes and extend `tests/vr-check.mjs` for new states that require interaction. CI reports headset warnings without blocking deployment.
 - Run `npm run build` after changes. This includes TypeScript checking. Add tests when behavior warrants them rather than tests of static copy or styling.
 - Use Node.js 24 and npm. Commit `package-lock.json` alongside dependency changes. Do not commit `node_modules`, `dist`, `.tools`, credentials, or environment files.
 - GitHub Actions builds pull requests and deploys pushes to `master`. If the default branch changes, update `.github/workflows/deploy.yml` and the README together.
